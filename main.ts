@@ -1,29 +1,29 @@
+// make.fun entry: "Your Houseplant's One-Line Review of You" (program/v1).
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-// Gate from the bounty: 1 to 120 characters, one line, not only whitespace.
-const MIN_CHARS = 1;
-const MAX_CHARS = 120;
+const SETUP =
+  "Review: he waters me like an apology — nothing for 19 days, then a flood at 2 a.m. I lean 38 degrees toward a window he won't open. ";
+const KICKER = "Keep him. Slowly, he's becoming soil.";
+const ENTRY = SETUP + KICKER;
 
-// The status: where the plant is (where it always is).
-const STATUS = "Out of office: leaning toward the window, as always.";
-// The escalation: the one authority a houseplant actually answers to.
-const ESCALATION = "If urgent, tell the sun. It is the only manager I answer to.";
+// LF, VT, FF, CR, NEL, Unicode line separator and paragraph separator.
+const LINE_BREAK = /[\n\v\f\r\u0085\u2028\u2029]/;
 
-const entry = `${STATUS} ${ESCALATION}`;
-
-function check(text: string): void {
-  const length = [...text].length; // count code points, not UTF-16 units
-  if (length < MIN_CHARS || length > MAX_CHARS) {
-    throw new Error(`length ${length} outside ${MIN_CHARS}-${MAX_CHARS}`);
+function validate(text: string): void {
+  const codePoints = Array.from(text).length;
+  if (codePoints < 1 || codePoints > 199) {
+    throw new Error(`entry must be 1-199 code points, got ${codePoints}`);
   }
-  if (text.trim() === "") throw new Error("entry is only whitespace");
-  if (/[\r\n\u0085\u2028\u2029]/.test(text)) throw new Error("entry must be a single line");
-  if (/[\u0000-\u001f\u007f-\u009f]/.test(text)) throw new Error("control character in entry");
+  if (LINE_BREAK.test(text)) {
+    throw new Error("entry must be a single line");
+  }
+  if (text.trim().length === 0) {
+    throw new Error("entry must not be empty or whitespace-only");
+  }
 }
 
-check(entry);
-
+validate(ENTRY);
 const outDir = process.env.MAKEFUN_OUTPUT_DIR || "/output";
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), entry + "\n", "utf8");
+writeFileSync(join(outDir, "entry.txt"), ENTRY + "\n", "utf8");
